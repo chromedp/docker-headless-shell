@@ -1,9 +1,24 @@
-# About headless-shell
+<div align="center">
+  <img src="https://raw.githubusercontent.com/chromedp/logo/main/chromedp.svg" alt="chromedp logo" height="120">
+</div>
+
+<div align="center">
+  <a href="https://hub.docker.com/r/chromedp/headless-shell" title="Docker Hub">Docker Hub</a> |
+  <a href="#tags-and-versions" title="Tags and Versions">Tags and Versions</a> |
+  <a href="#running" title="Running">Running</a> |
+  <a href="#zombie-processes" title="Zombie processes">Zombie processes</a> |
+  <a href="#building" title="Building">Building</a>
+</div>
+
+<br/>
 
 The [headless-shell][headless-shell] project provides a multi-arch container
 image, [`docker.io/chromedp/headless-shell`][docker-headless-shell], containing
 Chrome's `headless-shell` -- a slimmed down version of Chrome that is useful
 for driving, profiling, or testing web pages.
+
+[![Docker Image Version][docker-version-status]][docker-hub]
+[![Discord Discussion][discord-status]][discord]
 
 This image has been created for the Go [`chromedp` package][chromedp], which
 provides a simple and easy to use API for driving browsers compatible with the
@@ -163,3 +178,8 @@ $ ./notify.sh --unit headless-shell.service
 [discord-webhooks]: https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks
 [dumb-init]: https://github.com/Yelp/dumb-init
 [tini]: https://github.com/krallin/tini
+
+[docker-hub]: https://hub.docker.com/r/chromedp/headless-shell (Docker Hub)
+[docker-version-status]: https://img.shields.io/docker/v/chromedp/headless-shell?sort=semver&label=image (Docker Image Version)
+[discord]: https://discord.gg/WDWAgXwJqN "Discord Discussion"
+[discord-status]: https://img.shields.io/discord/829150509658013727.svg?label=Discord&logo=Discord&colorB=7289da&style=flat-square "Discord Discussion"
