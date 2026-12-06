@@ -7,7 +7,8 @@
   <a href="#tags-and-versions" title="Tags and Versions">Tags and Versions</a> |
   <a href="#running" title="Running">Running</a> |
   <a href="#zombie-processes" title="Zombie processes">Zombie processes</a> |
-  <a href="#building" title="Building">Building</a>
+  <a href="#building" title="Building">Building</a> |
+  <a href="#reporting-problems" title="Reporting problems">Reporting problems</a>
 </div>
 
 <br/>
@@ -64,10 +65,18 @@ $ podman run -d -p 9222:9222 --rm --name headless-shell docker.io/chromedp/headl
 # if headless-shell is crashing with a BUS_ADRERR error, pass a larger shm-size:
 $ podman run -d -p 9222:9222 --rm --name headless-shell --shm-size 2G docker.io/chromedp/headless-shell
 
-# run as unprivileged user
-# get seccomp profile from https://raw.githubusercontent.com/jfrazelle/dotfiles/master/etc/docker/seccomp/chrome.json
-$ podman run -d -p 9222:9222 --user nobody --security-opt seccomp=chrome.json --entrypoint '/headless-shell/headless-shell' docker.io/chromedp/headless-shell --remote-debugging-address=0.0.0.0 --remote-debugging-port=9222 --disable-gpu --enable-unsafe-swiftshader --headless
+# run as an unprivileged user
+$ podman run -d -p 9222:9222 --rm --name headless-shell --user nobody docker.io/chromedp/headless-shell
+
+# pass extra flags to headless-shell after the image name
+$ podman run -d -p 9222:9222 --rm --name headless-shell docker.io/chromedp/headless-shell --window-size=1920,1080
 ```
+
+Do not replace the entrypoint, `/headless-shell/run.sh`. `headless-shell`
+listens only on `127.0.0.1` in the container, on port 9223, and ignores
+`--remote-debugging-address`. `run.sh` starts `socat`, which accepts
+connections on port 9222 over IPv6 and IPv4, and forwards them to port 9223.
+Without `run.sh`, the published port cannot reach `headless-shell`.
 
 ## Zombie processes
 
@@ -169,10 +178,18 @@ $ $EDITOR ~/.config/headless-shell/discord-webhook
 $ ./notify.sh --unit headless-shell.service
 ```
 
+## Reporting problems
+
+This repository does not accept issues or pull requests. If you have a problem
+with the `headless-shell` image, start a discussion in
+[`chromedp/chromedp`][chromedp-discussions]. Give the image tag, the
+`headless-shell` version, the command that starts the container, and the error.
+
 [headless-shell]: https://github.com/chromedp/docker-headless-shell
 [docker-headless-shell]: https://hub.docker.com/r/chromedp/headless-shell/tags
 [devtools-protocol]: https://chromedevtools.github.io/devtools-protocol/
 [chromedp]: https://github.com/chromedp/chromedp
+[chromedp-discussions]: https://github.com/chromedp/chromedp/discussions
 [building-linux]: https://chromium.googlesource.com/chromium/src/+/main/docs/linux/build_instructions.md
 [building-headless]: https://chromium.googlesource.com/chromium/src/+/main/headless/README.md
 [discord-webhooks]: https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks
