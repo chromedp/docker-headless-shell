@@ -13,56 +13,58 @@
 
 <br/>
 
-The [headless-shell][headless-shell] project provides a multi-arch container
-image, [`docker.io/chromedp/headless-shell`][docker-headless-shell], containing
-Chrome's `headless-shell` -- a slimmed down version of Chrome that is useful
-for driving, profiling, or testing web pages.
+The [headless-shell][headless-shell] project builds the container image
+[`docker.io/chromedp/headless-shell`][docker-headless-shell]. The image holds
+Chrome's `headless-shell`, a small build of Chrome with no window, for driving,
+profiling and testing web pages.
 
 [![Docker Image Version][docker-version-status]][docker-hub]
 [![Discord Discussion][discord-status]][discord]
 
-This image has been created for the Go [`chromedp` package][chromedp], which
-provides a simple and easy to use API for driving browsers compatible with the
-[Chrome Debugging Protocol][devtools-protocol], but can be used with library or
-application that supports the Chrome Debugging Protocol.
+The image is made for the Go package [`chromedp`][chromedp]. Any library or
+program that speaks the [Chrome DevTools Protocol][devtools-protocol] can use
+it.
 
-The version of `headless-shell` contained in the [`docker.io/chromedp/headless-shell`][docker-headless-shell]
-has been modified from the original Chromium source tree, to report the same
-user agent as Chrome, and has had other minor modifications made to it in order
-to make it better suited for use in an embedded context.
+The `headless-shell` in the image is built from the Chromium source, with small
+changes for use in a container. For example, it reports the same user agent as
+Chrome.
 
 ## Tags and Versions
 
-Multi-arch images for Chrome's `stable`, `beta`, and `dev` channels are pushed
-daily to the [`docker.io/chromedp/headless-shell`][docker-headless-shell]
-repository.
+Every day, the build pushes an image for each of the `stable`, `beta` and `dev`
+channels of Chrome. Each image is for `linux/amd64` and `linux/arm64`.
 
-The image can be used via the `stable`, `beta`, or `dev` floating tags, or via
-a specific version tag:
+| Tag | Image |
+| --- | --- |
+| `latest`, `stable` | the newest stable Chrome |
+| `beta` | the newest beta Chrome |
+| `dev` | the newest dev Chrome |
+| a version, such as `159.0.8154.59` | that version of Chrome |
 
 ```sh
-# pull latest stable
+# pull the newest stable
 $ podman pull docker.io/chromedp/headless-shell:latest
 
-# pull specific version
-$ podman pull docker.io/chromedp/headless-shell:123.0.6312.86
+# pull a version
+$ podman pull docker.io/chromedp/headless-shell:159.0.8154.59
 
-# pull beta
+# pull the newest beta or dev
 $ podman pull docker.io/chromedp/headless-shell:beta
-
-# pull dev
 $ podman pull docker.io/chromedp/headless-shell:dev
 ```
 
+The [tags on Docker Hub][docker-headless-shell] list every version.
+
 ## Running
 
-The `headless-shell` container can be used in the usual way:
+The container listens on port 9222 for the DevTools Protocol. `docker` takes
+the same arguments as `podman`:
 
 ```sh
 # run
 $ podman run -d -p 9222:9222 --rm --name headless-shell docker.io/chromedp/headless-shell
 
-# if headless-shell is crashing with a BUS_ADRERR error, pass a larger shm-size:
+# if headless-shell crashes with a BUS_ADRERR error, give it more shared memory
 $ podman run -d -p 9222:9222 --rm --name headless-shell --shm-size 2G docker.io/chromedp/headless-shell
 
 # run as an unprivileged user
@@ -78,28 +80,45 @@ listens only on `127.0.0.1` in the container, on port 9223, and ignores
 connections on port 9222 over IPv6 and IPv4, and forwards them to port 9223.
 Without `run.sh`, the published port cannot reach `headless-shell`.
 
+To make sure that the container runs, ask it for its version:
+
+```sh
+$ curl http://localhost:9222/json/version
+```
+
+With `chromedp`, connect to the container with the remote allocator:
+
+```go
+allocCtx, cancel := remote.NewAllocator(context.Background(), "ws://127.0.0.1:9222")
+defer cancel()
+ctx, cancel := chromedp.NewContext(allocCtx)
+defer cancel()
+```
+
+The [guide to connect to a browser][chromedp-remote] tells more.
+
 ## Zombie processes
 
-When using `docker.io/chromedp/headless-shell` (either directly or as a base
-image), you could experience zombie processes problem. To reap zombie
-processes, use `podman run`'s `--init` arg:
+When your program runs in the image, or in an image built from it, the child
+processes of Chrome can stay as zombie processes after they exit. To reap them,
+start the container with `--init`:
 
 ```sh
 $ podman run -d -p <PORT>:<PORT> --name <your-program> --init <your-image>
 ```
 
-If running Docker older than 1.13.0, use [`dumb-init`][dumb-init] or
-[`tini`][tini] on your `Dockerfile`'s `ENTRYPOINT`
+If you cannot pass `--init`, use [`dumb-init`][dumb-init] or [`tini`][tini] as
+the `ENTRYPOINT` of your image:
 
 ```Dockerfile
 FROM docker.io/chromedp/headless-shell:latest
 ...
-# Install dumb-init or tini
-RUN apt install dumb-init
-# or RUN apt install tini
+# install dumb-init or tini
+RUN apt-get update && apt-get install -y dumb-init
+# or: RUN apt-get update && apt-get install -y tini
 ...
 ENTRYPOINT ["dumb-init", "--"]
-# or ENTRYPOINT ["tini", "--"]
+# or: ENTRYPOINT ["tini", "--"]
 CMD ["/path/to/your/program"]
 ```
 
@@ -190,6 +209,7 @@ with the `headless-shell` image, start a discussion in
 [devtools-protocol]: https://chromedevtools.github.io/devtools-protocol/
 [chromedp]: https://github.com/chromedp/chromedp
 [chromedp-discussions]: https://github.com/chromedp/chromedp/discussions
+[chromedp-remote]: https://chromedp.dev/guides/remote-browser/
 [building-linux]: https://chromium.googlesource.com/chromium/src/+/main/docs/linux/build_instructions.md
 [building-headless]: https://chromium.googlesource.com/chromium/src/+/main/headless/README.md
 [discord-webhooks]: https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks
